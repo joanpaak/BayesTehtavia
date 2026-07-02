@@ -1,0 +1,38 @@
+\documentclass[finnish,12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{babel}
+\usepackage{hyperref}
+\begin{document}
+	\section{Gridi-approksimaatio ja jatkuvan muuttujan odotusarvo}
+	
+	Jatkuvan muuttujan odotusarvo on
+	
+	\begin{equation}
+		\int x p(x) dx
+	\end{equation}
+	
+	Esimerkiksi Beta-jakauman tapausessa siis konkreettisesti esimerkiksi näin
+	
+	\begin{equation}
+		E[Beta(2, 2)] = \int x Beta(x, 2, 2) dx
+	\end{equation}
+	
+	Kun teemme gridi-approksimaatiota, täytyy meidän pitää mielessä mikä $dx$ on.
+	
+	\begin{verbatim}
+dx = 0.01
+x = seq(0, 1, dx)
+p = dbeta(x, 2, 2)
+
+sum(x * p * dx)
+	\end{verbatim}
+	
+	Jatkuva integraali siis muuttuu summaksi, jossa askelkoko, dx, on jokin äärellinen arvo.
+	
+	\begin{equation}
+		\int x p(x) dx \approx \sum x p(x) dx
+	\end{equation}
+	
+\end{document}

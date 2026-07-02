@@ -1,0 +1,237 @@
+\documentclass[finnish,12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{babel}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\title{Ensimmäien bayesiläien mallini: binomijakaumamalli}
+\begin{document}
+	
+\maketitle
+
+\section*{Johdanto}
+
+Näissä tehtävissä käydään läpi \textit{paljon}: oikeastaan koko bayesiläisen päättelyn koneisto tulee käytyä läpi. Tästä syystä kaiken ei tarvitse vielä olla täysin selvää, tärkeää on käytännöllisten taitojen kartuttamien ja tuohon koneistoon tutustuminen. Tämän jälkeen tulevat tehtävät eivät siinä mielessä tuo peliin enää mitään uutta vaan niissä käydään läpi tätä aivan samaa asiaa, toki uusissa asiayhteyksissä.
+
+Ensimmäisessä tehtävässä tutustutaan ehdollisten todennäköisyyksien laskemiseen -- ne ovat oikeastaan kaiken bayesiläisen päättelyn taustalla. Tärkeää on tutustua merkintöihin, koska em. syystä ne ovat jatkuvasti esillä kirjallisuudessa. Pääset lopulta laskemaan käsin posteriori-jakauman yksinkertaisessa tilanteessa, jossa \textit{hypoteesien} joukko on \textit{diskreetti}.
+
+Toisessa tehtävässä tämä sama ulotetaan tapaukseen jossa hypoteesien joukko onkin jatkuva. Tämän laskemiseksi käytetään ruudukko- eli gridi-aproksimointia.
+
+Kolmannessa tehtävässä ruudukosta luovutaan ja astutaan satunnaisluvuilla approksimoinnin maailmaan: saat tehdä oman Metropolis-algoritmin, jolla toistetaan edellisen kohda päättely.
+
+Neljännen tehtävän tarkoitus on tutustuttaa Stan-ohjelmointikieleen: käytännössä emme erikoistapauksia lukuunottamatta kirjoittele omia Metropoliksia tai muutakaan vaan käytämme valmiita algoritmeja. Stan on tämän hetken suosituin ja, ainakin minun mielestäni, paras sellainen. Stanissa malli määritellään omalla ohjelmointikielellä, jonka alkeisiin tehtävässä tutustutaan -- itse asiassa ei se tuosta paljon kummemmaksi muissakaan tämän sarjan tehtävissä mene. Tärkeää on tutustua Stanin kutsumiseen R:stä ja sen tarjoamien tulosteiden tarkasteluun.
+
+\section*{Tehtävä 1: yksittäiset hypoteesit}
+
+\subsection*{a) Johdanto ehdolliseen todennäköisyyteen}
+
+Meillä on kaksi onnenpyörää. Onnenpyörä A antaa voiton todennäköisyydellä 0.4 ja pyörä B todennäköisyydellä 0.8.
+
+Laske havaintojen, eli voiton tai häviön, todennäköisyydet ehdollistettuna pyörille:\\ \\
+a) P(Voitto | Pyörä A) = \\
+b) P(Häviö | Pyörä A) = \\
+c) P(Voitto | Pyörä B) = \\
+d) P(Häviö | Pyörä B) = \\
+	
+Sanotaanpa, että meillä onkin havaintosarja y = (Voitto, Voitto, Häviö). 
+
+Laske havaintosarjan $y$ todennäköisyydet ehdollistettuna pyörille:\\ \\
+a) P(y | Pyörä A) = \\
+b) P(y | Pyörä A) = \\
+c) P(y | Pyörä B) = \\
+d) P(y | Pyörä B) = \\
+
+\subsection*{b) Prioritiedon lisääminen}
+
+Jos haluamme kääntää todennäköisyyden havaintojen tekemisestä yksittäisten pyörien todennäköisyydeksi, täytyy pyörien prioritodennäköisyydet ottaa huomioon. Tiedämme ennalta, että pyörä on valittu satunnaisesti nopalla, niin, että pyörä A otetaan käyttöön jos noppa vitosta pienemmän arvon ja muuutoin käyttöön otetaan pyörä B.
+
+Laske pyörien prioritodennäköisyydet:\\ \\
+P(Pyörä A) = \\
+P(Pyörä B) = \\
+
+Havaintosarja on sama kuin edellä. Laske pyörien posterioritodennäköisyydet:\\ \\
+P(Pyörä A)P(y | Pyörä A) = \\
+P(Pyörä B)P(y | Pyörä B) = \\
+
+Muista normalisoida todennäköisyydet niin että posterioritodennäköisyydet pyörille summautuvat ykköseen.
+
+\subsection*{c) Todennäköisyyksien laskeminen käyttäen R:n funktioita}
+
+Käyttäen R-ohjelmointikieltä, määrittele vektori y, joka vastaa tehtävässä 1 annettua havaintosarjaa, ja käytä komentoja prod ja dbinom laskeaksesi posterioritodennäköisyydet. Käyttä dbinom-komentoa sekä prioritodennäköisyyden (P(Pyörä X)) että uskottavuuden (P(y | Pyörä X)) laskemisessa.
+
+R:n \verb*|dbinom|-funktio tarvitsee kolme argumenttia. Ensimmäinen on havainto, tässä tapauksessa 0 tai 1, toinen on yritysten määrä, tässä tapauksessa 1 ja viimeinen argumentti on onnistumisen todennäköisyys. Esimerkiksi \texttt{dbinom(1, 1, 0.2)} palauttaa 0.2 ja \texttt{dbinom(0, 1, 0.2)} palauttaa 0.8.
+
+\section*{Tehtävä 2: Jatkuva hypoteesiavaruus}
+
+Tavanomaisesti emme ole kiinnostuneita yksittäisistä onnenpyöristä, joiden voittotodennäköisyydet tunnemme etukäteen, vaan ylipäänsä jonkin tapahtuman todennäköisyyden arvioinnista. Voisimme siis ajatella, että tyypillisempi tilanne on sellainen, jossa mahdollisia onnenpyöriä on äärettömästi, niin, että kaikki arvot nollan ja ykkösen väliltä ovat mahdollisia.
+
+\subsection*{a) Uskottavuusfunktion määrittely}
+
+Määrittele funktiot voiton ja häviön havaitsemiseen yleisesti, sillä oletuksella, että muuttuja $x$ on rajattu nollan ja ykkösen välille:\\ \\
+P(Voitto | Voiton tn = x) = \\ 
+P(Häviö | Voiton tn = x) =  \\
+
+\subsection*{b) Jatkuvien funktioiden piirtäminen R:llä}
+	
+Määrittele R:n seq-funktiolla tiheä vektori (ruudukko tai finglishinä gridi) mahdollisia x:n arvoja ja piirrä edellä määritellyt funktiot käyttäen R:n \verb*|plot|-funktiota.	
+
+\subsection*{c) Uskottavuuden laskeminen}
+	
+Käyttäen kohdasa b-määriteltyä gridiä, laske havaintosarjan y = (Voitto, Voitto, Häviö) uskottavuudet eri x:n arvoille -- eli siis funktio P(y | Vointon tn = x). Piirrä funktio.
+	
+\subsection*{d) Prioritiedon lisääminen}
+
+Voimme käyttää Beta-jakaumaa prioritiedon lisäämiseen. Tutki Beta-jakauman käyttäytymistä R-komennolla plot(dbeta(x, a, b), type = "l"), jossa ensimmäinen argumentti x on aiemmin määrittelemäsi gridi. Vaihtele a:n ja b:n tilalle eri arvoja, mutta huomaa, että molempien täytyy olla nollaa suurempia.
+	
+Sanotaanpa, että priorimme on Beta(2, 2). Tämä priori höylää todennäköisyyksiä nollan ja ykkösen tienoilta pienemmäksi: tiedämme ennalta, että tapahtuma ei ole joko mahdoton tai että se ei tapahdu joka kerta. Käyttäen aiemmissa kohdissa määrittelemääsi gridiä, laske posterioritodennäköisyys P(X = x)P(y | Voiton tn = x). Käytä komentoa dbinom gridisi kanssa kun lisäät priorin. Älä huolehdi normalisoinnista vielä! Piirrä lopputuloksena saatu funktio. Missä sen huippukohta näyttäisi olevan?
+
+\subsection*{e) Todennäköisyyden normalisointi}
+
+Koska kyseessä on nyt jatkuva todennäköisyysjakauma, jota approksimoimme gridillä, ei riitä se, että todennäköisyydet summautuisivat ykköseen. Jos määrittelit gridisi esimerkiksi niin, että jokaisen x-arvon välissä on 0.01:n kokoinen askel, täytyy noiden 0.01:n kokoisten suorakulmioiden pinta-alojen summan olla yksi.
+
+Normalisoi saamasi tulos. Tässä tehtäväsarjassa ei käsitellä tämän posteriorijakauman analyyttistä ratkaisua, ohje siihen löytyy Kruschken kirjasta, mutta saamasi jakauman tulisi vastata Beta(4, 3)-jakaumaa. Piirrä normalisoimasi ratkaisu ja em. jakauma samaan kuvaajaan ja varmista, että ne näyttävät samalta.
+
+\subsection*{f) R:n jakaumafunktioiden käyttö}
+
+Määrittele gridi, joka ulottuu nollasta ykköseen, tai käytä aiempaa gridiä. Kirjoita uskottavuusfunktio P(y | Voiton tn = x) käyttäen komentoa dbinom. VIHJE: yksinkertaisin tapa tässä vaiheessa on todennäköisesti se, että kutsut dbinom-komentoa kolme kertaa peräkkäin, eli hajoitat uskotavuuden näin: \\ 
+
+P(y | Voiton tn = x) = P(Voitto | Voiton tn = x)P(Voitto | Voiton tn = x)P(Häviö | Voiton tn = x)\\
+
+Lopuksi vielä lisää priori käyttäen dbeta-komentoa. Nyt lopputuloksena pitäisi olla posteriorijakauman laskemiseen käytetty kaava, jossa on vain R:n dbeta- ja dbinom-funktioiden kutsuja. Vertaa lopputulosta aiemmassa kohdassa analyyttisesti annettuun Beta-jakaumaan.
+
+\section*{Tehtävä 3: Metropolis-algoritmi}
+
+Gridiä monipuolisempia metodeja ovat satunnaislukuihin perustuvat metodit. Tässä tehtävässä kirjoitat oman Metropolis-algoritmin.
+
+Pseudokoodina algoritmi toimii näin:
+
+\begin{itemize}
+	\item Merkkaamme posteriorijakaumaa lyhyesti näin: \\ $p(\theta) \equiv p(\theta)p(y | \theta)$. Huomaa, että normalisoinnista ei tarvitse välittää. Käytännön vinkki: Määrittele R:ssä funktio \texttt{posterior(theta, y)}, joka osaa laskea datasetin, \verb*|y|, posterioritodennäköisyyden yhdessä kohdassa, joka on \verb*|theta|. Voit uudelleenkäyttää aiempaa koodia.
+	\item Aseta $n$, eli iteraatioiden lukumäärä eli se kuinka monta askelta ketju ottaa.
+	\item Tietorakenne $\theta$ johon ketjun askeleet tallennetaan. Suosittelen matriisia, mutta jos haluat yksinkertaisemman ohjelman voit käyttää vektoria.
+	\item Aseta $\theta_1$ johonkin järkevään aloitusarvoon.
+	\item Silmukassa, jossa $i$ menee kahdesta $n$:ään:
+	\begin{itemize}
+		\item Luo ehdokas $\theta^*$ = $\theta_{i-1}$ + satunnaisluku normaalijakaumasta, jonka keskiarvo on nolla ja keskihajonta sinun päätettävissäsi. 
+		\item Laske hyväksymistodennäköisyys: \\ p(Hyväksyminen) $= Min(1, p(\theta^* / \theta_{i-1}))$. \\ Minimifunktiota käytetään tässä, koska laskutoimituksessa oleva suhdeluku voi olla suurempi kuin ykkönen. HOX: ehdokas voi olla nollaa tai ykköstä suurempi, jolloinka se ei ole kelvollinen binomijakauman p-parametriksi ja tuottaa \verb*|NaN| arvon. Voit näissä tapauksissa asettaa hyväksymistodennäköisyydeksi nolla.
+		\item Jos ehdokas hyväksytään, aseta $\theta_i = \theta^*$
+		\item Muutoin aseta $\theta_i = \theta_{i-1}$
+	\end{itemize}
+\end{itemize}
+
+Kun ajat algoritmin, ketjun askeleet muodostavat satunnaislukujen sarjan, joka on jakautunut posteriorijakuaman mukaan. Huomaa myös, että sinun täytyy asettaa muutama vakio oman mielesi mukaan: 1) askelten lukumäärä, 2) ketjun aloituskohta ja 3) ehdokasta luodessa "tönäisyjakauman" keskihajonta. Varsinkin ketjun aloituskohta ja tönäisyjakauman keskihajonta vaikuttavat ketju toimintaan merkittävästi, ja niiden asettaminen sopiviin arvoihin voi olla haastavaa.
+
+\subsection*{a) Ketjun tarkasstelu}
+
+Käytä plot komentoa argumentilla \texttt{type = "l"} tarkastellaksesi ketjun kulkua. 
+
+Käytä \verb*|hist|-funktiota posteriorijakaman tiheyden arvioimiseksi. Aseta prob-argumentin arvoksi TRUE, jotta se piirtää frekvenssien sijaan tiheyksiä. Vertaa histogrammia aiemmin annettuun analyyttiseen ratkaisuun. Voit piirtää todellisen posteriorin histogrammin päälle komennolla \\ \texttt{curve(dbeta(x, 4, 3), add = TRUE)}
+
+\subsection*{b) Muita tunuslukuja}
+
+Tarkastele ketjun muita tunnuslukuja. Koska ketju on läjä satunnaislukuja, toimivat tyypilliset komennot aivan mainiosti. Kokeile ainakin funktioita mean, median, sd ja quantile.
+
+\subsection*{c) Posteriori-prediktiivinen jakauma}
+
+Tavoitteenamme on luoda useita kolmen havainnon ryppäitä käyttäen posteriori-jakaumasta arvottuja satunnaislukuja. Tarkoitus olisi, että käyttäisit tässä edellisessä tehtävässä luotua omaa Metropolis-algorimia, mutta jos sitä ei juuri nyt ole käytössäsi, voit käyttää alla olevaa komentoa luodaksesi satunnaislukuja posteriori-jakaumasta:
+
+\begin{verbatim}
+theta = rbeta(1000, 4, 3)
+\end{verbatim}
+
+Voimme luoda yhden kolmen havainnon ryppään käyttämällä binomijakauman satunnaislukugeneraattoria, joka R:ssä on rbinom. Ensimmäinen argumentti kertoo kuinka monta havaintoa luomme, toinen argumentti "heittojen" lukumäärän per havainto ja kolmas argumentti todennäköisyyden voitolle. Kutsumme funktiota siis näin, jos haluamme luoda ennusteen käyttäen theta-vektorin ensimmäistä arvoa:
+
+\begin{verbatim}
+y_rep = rbinom(3, 1, theta[1])
+\end{verbatim}
+
+
+
+Käytännssöä haluamme kuitenkin toistaa tätä lukemattomia kertoja, joten luomme taulukon, johon voimme rivi kerrallaan tallentaa ennustettuja havaintoryppäitä:
+
+\begin{verbatim}
+y_rep = matrix(NaN, ncol = 3, nrow = 1000)	
+\end{verbatim}
+
+Kirjoita for-silmukka, jossa täytät taulukon:
+
+\begin{verbatim}
+y_rep[i,] = rbinom(3, 1, theta[i])
+\end{verbatim}
+
+
+Ei ole olemassa mitään yhtä oikeaa tapaa tarkastella ennustuksia, kaikki riippuu siitä, mistä ollaan kiinnostuneita; tässä synteettisessä esimerkissä se on siis hieman hankalaa, mutta katsotaan jotain mahdollisia tapoja.
+
+Voimme esimerkiksi katsoa rivi kerrallaan kuinka monta voittoa kussakkin ennustetussa kolmen havainnon ryppäässä on. Tämä käy mainiosti rowSums-komennolla. Table-komennolla voimme laskea frekvenssit ja jakamalla rivien määrällä saamme tästä suhteelliset osuudet: 
+
+\begin{verbatim}
+table(rowSums(y_rep)) / nrow(y_rep)
+\end{verbatim}
+
+
+Voimme tulkita tulostetta niin, että mitä tuleviin kolmen havainnon ryppäisiin tulee, odottaisimme noin 35\% ajasta näkevämme kaksi voittoa, noin 24\% ajasta kolme voittoa ja niin edespäin. On tärkeää huomata, että tässä ennustuksessa on mukana epävarmuus, jota posteriori-jakaumassa on: tämä näkyy ennustavan jakauman tietynlaisena litteytenä, siis niin, että pois ei ole suljettu mahdollisuutta, että nuo kolmen havainnon ryppäät sisältäisivät vain pelkkiä voittoja tai häviöitä.
+
+Kokeile tuottaa posteriori-prediktiivinen jakauma jos posteriori-jakauma onkin Beta(2002, 1002) (katso osion alusta rbeta-ohje). Tämä vastaa samaa mallia, mutta suuremmalla määrällä havaintoja, jolloin posteriori-jakauma on tiukempi. Huomannet, että myös prediktiivinen jakauma on tämä seurauksena ainakin jonkin verran vähemmän littana. 
+
+\section*{Tehtävä 4: Stanin käyttö}
+
+Käytännössä satunnaislukujen arpominen posteriori-jakaumasta kannattaa tehdä Stanilla, vaikka metodin perusteet kannattaakin opetella luomalla yksinkertaisiin malleihin oman Metropolis-algoritmin.
+
+Luo tiedosto \verb*|binomial_model.stan|
+
+\begin{verbatim}
+data {
+	int n;
+	array[n] int y;	
+}
+
+parameters {
+	real<lower = 0, upper = 1> p;
+}
+
+model{
+	p ~ beta(2, 2);
+	
+	for(i in 1:n){
+		y[i] ~ binomial(1, p);
+	}
+}
+\end{verbatim}
+
+R:ssä joko käytä setwd-komentoa asettaaksi työkansioksi saman, jossa em. tiedosto on tai muokkaa polkua niin, että se osoittaa tiedostoon.
+
+\begin{verbatim}
+bin_mod = rstan::stan_model("binomial_model.stan")
+\end{verbatim}
+
+\begin{verbatim}
+fit = rstan::sampling(
+	bin_mod,
+	data = list(
+		n = 3,
+		y = c(1, 1, 0)
+	)
+)
+\end{verbatim}
+
+Voit tulostaa sovitetusta mallista kuvailevia tietoja kirjoittamalla konsolliin objektin nimen. Tuloste kertoo esimerkiksi posteriorijakauman keskiarvon ja keskihajonnan mutta myös jotain diagnostisia lukuja kuten efektiivisen otoskoon ja R-hat-arvon. Näistä tarkemmin myöhemmin.
+
+Itse satunnaislukuketjun saamme as.matrix-komenolla:
+
+\begin{verbatim}
+	theta = as.matrix(fit)
+\end{verbatim}
+
+Huomaa ensinnäkin, että mukana on myös muuttuja \verb*|lp__| joka on kunkin satunnaisluvun normalisoimaton logaritminen posterioritodennäköisyys, \textit{log probability}, ja on siis posteriori-jakauman logaritminen arvo kyseisellä kohdalla. Toiseksi ketjun arvojen järjestys on oletusarvona satunnaistettu, joten se ei siis kuvaa ketjun kulkua kuten käsin tehdyn Metropoliksemme. 
+
+Voimme piirtää posteriori-jakauman histogrammiapproksimaation esimerkiksi näin:
+
+\begin{verbatim}
+	hist(theta[,1], prob = TRUE)
+\end{verbatim}
+
+
+\end{document}
